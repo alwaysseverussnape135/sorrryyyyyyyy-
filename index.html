@@ -1,0 +1,382 @@
+<title>i'm sowwy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: a single sheet of notebook paper, centered, with washi tape, hole
+     punches and doodles; one interactive "forgive me" note that reacts to clicks. */
+  :root{
+    --paper:#FDFBF0;        /* warm cream page */
+    --line:#C7DBF2;         /* faint blue rule */
+    --margin:#F3A8B4;       /* pink margin line */
+    --ink:#2A3A8F;          /* navy marker */
+    --ink-soft:#6B79C4;     /* lighter navy */
+    --red:#E85D6B;          /* heading coral-red */
+    --frog:#A6DCA0;         /* frog body */
+    --frog-dk:#2A3A8F;      /* frog outline (navy) */
+    --frog-belly:#D7EFC9;   /* belly */
+    --tape-y:#FBE7A1;       /* yellow washi */
+    --tape-m:#B8E6D0;       /* mint washi */
+    --pink:#F6A8C4;
+    --blue:#A7C7F0;
+    color-scheme: light;
+  }
+  *{box-sizing:border-box}
+
+  @font-face{font-family:_fallback;src:local("Comic Sans MS")}
+  body{
+    margin:0;
+    min-height:100%;
+    background:#E7E3D4;
+    color:var(--ink);
+    font-family:"Gochi Hand","Patrick Hand",_fallback,cursive;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));
+    overflow-x:hidden;
+  }
+
+  .sheet{
+    position:relative;
+    width:100%;
+    max-width:560px;
+    background:
+      repeating-linear-gradient(transparent, transparent 37px, var(--line) 37px, var(--line) 38px),
+      var(--paper);
+    background-position:0 54px;
+    border-radius:10px;
+    box-shadow:0 18px 50px rgba(40,50,90,.22), 0 2px 0 #d9d5c6;
+    padding:40px 34px 46px 58px;
+    overflow:hidden;
+  }
+  /* pink margin line */
+  .sheet::before{
+    content:"";position:absolute;top:0;bottom:0;left:40px;width:2px;
+    background:var(--margin);opacity:.8;
+  }
+  /* hole punches */
+  .holes{position:absolute;left:14px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around;padding:70px 0;pointer-events:none}
+  .holes i{display:block;width:16px;height:16px;border-radius:50%;background:#E7E3D4;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+
+  .tape{position:absolute;width:118px;height:34px;opacity:.9;filter:drop-shadow(0 2px 2px rgba(0,0,0,.08));z-index:3}
+  .tape-1{background:var(--tape-y);top:-12px;right:40px;transform:rotate(6deg)}
+  .tape-2{background:var(--tape-m);bottom:-10px;left:90px;transform:rotate(-7deg)}
+  .tape::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px);mix-blend-mode:overlay}
+
+  h1{
+    font-family:"Baloo 2","Gochi Hand",_fallback,sans-serif;
+    font-weight:800;
+    font-size:clamp(46px,13vw,78px);
+    line-height:.95;
+    margin:0 0 6px;
+    letter-spacing:-.5px;
+  }
+  .underline{width:min(78%,320px);height:14px;margin:0 0 20px;color:var(--margin)}
+
+  .top{display:flex;gap:10px;align-items:flex-start;margin:8px 0 6px;position:relative}
+  .note{font-size:clamp(20px,5.2vw,26px);line-height:1.15;max-width:52%;color:var(--ink)}
+  .arrow{position:absolute;top:-6px;left:40%;width:70px;height:46px;color:var(--ink);transform:rotate(-4deg)}
+
+  .frogwrap{margin-left:auto;width:clamp(150px,42vw,200px);position:relative}
+  .frog{width:100%;height:auto;display:block;transition:transform .25s ease}
+  .frog.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-2deg)}75%{transform:translateX(5px) rotate(2deg)}}
+
+  .ask{font-family:"Baloo 2",_fallback,sans-serif;font-weight:700;color:var(--red);font-size:clamp(30px,8vw,42px);margin:26px 0 10px}
+
+  .opts{display:flex;flex-direction:column;gap:10px;position:relative}
+  .opt{
+    display:inline-flex;align-items:center;gap:12px;
+    background:transparent;border:none;cursor:pointer;
+    font-family:inherit;color:var(--ink);
+    font-size:clamp(26px,7vw,34px);line-height:1;
+    padding:4px 8px 4px 2px;border-radius:12px;width:max-content;
+    transition:transform .18s ease, background .18s ease;
+    position:relative;
+  }
+  .opt:hover,.opt:focus-visible{background:#fff6c9;outline:none}
+  .box{width:30px;height:30px;border:3px solid var(--ink);border-radius:7px;flex:none;position:relative;display:grid;place-items:center}
+  .box svg{width:26px;height:26px;opacity:0;transform:scale(.4);transition:.2s;color:var(--red)}
+  .opt.checked .box svg{opacity:1;transform:scale(1)}
+  .hint{font-size:.62em;color:var(--ink-soft)}
+
+  #yesBtn{transition:transform .3s cubic-bezier(.2,1.4,.4,1), background .2s}
+  #yesBtn.grow{transform:scale(var(--yscale,1));font-weight:700}
+  #noBtn{transition:transform .25s ease, opacity .25s}
+
+  .bubble{
+    position:absolute;left:4px;right:4px;top:-4px;
+    background:#fff;border:3px solid var(--ink);border-radius:16px;
+    padding:10px 14px;font-size:clamp(19px,5vw,23px);color:var(--ink);
+    box-shadow:4px 5px 0 rgba(42,58,143,.15);
+    opacity:0;transform:translateY(6px) scale(.96);pointer-events:none;
+    transition:.22s ease;z-index:6;text-align:center;
+  }
+  .bubble.show{opacity:1;transform:translateY(0) scale(1)}
+
+  /* decorations */
+  .deco{position:absolute;pointer-events:none}
+  .flower-a{right:16px;top:300px;width:60px}
+  .flower-b{right:44px;bottom:70px;width:46px}
+  .bandaid{right:14px;top:372px;width:70px;transform:rotate(18deg)}
+  .spark{right:98px;top:300px;color:var(--tape-y);width:26px}
+
+  /* celebration */
+  .cheer{text-align:center;padding:4px 2px}
+  .cheer h2{font-family:"Baloo 2",_fallback,sans-serif;font-weight:800;color:var(--red);font-size:clamp(34px,9vw,50px);margin:6px 0 4px}
+  .cheer p{font-size:clamp(21px,5.4vw,26px);line-height:1.3;color:var(--ink);margin:12px auto;max-width:34ch}
+  .cheer .sign{color:var(--ink-soft);font-size:clamp(18px,4.6vw,22px);margin-top:18px}
+  .againbtn{margin-top:14px;font-family:"Baloo 2",_fallback,sans-serif;font-weight:700;font-size:20px;color:var(--ink);background:var(--tape-y);border:3px solid var(--ink);border-radius:30px;padding:8px 20px;cursor:pointer;box-shadow:3px 4px 0 rgba(42,58,143,.2)}
+  .againbtn:active{transform:translate(2px,2px);box-shadow:1px 2px 0 rgba(42,58,143,.2)}
+
+  canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Gochi+Hand&family=Patrick+Hand&display=swap">
+
+<canvas id="fx"></canvas>
+
+<main class="sheet" id="sheet">
+  <span class="tape tape-1"></span>
+  <span class="tape tape-2"></span>
+  <div class="holes"><i></i><i></i><i></i></div>
+
+  <!-- ===== ASK STATE ===== -->
+  <section id="askView">
+    <h1>i'm sowwy :(</h1>
+    <svg class="underline" viewBox="0 0 320 14" fill="none" aria-hidden="true">
+      <path d="M3 8C45 2 80 12 120 7s70-9 115-3 70 8 79 3" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+
+    <div class="top">
+      <p class="note">this is me feeling really bad for what i did ↗</p>
+      <svg class="arrow" viewBox="0 0 70 46" fill="none" aria-hidden="true">
+        <path d="M2 44C14 30 30 18 60 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
+        <path d="M60 6 48 10M60 6 56 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="frogwrap">
+        <div id="frogSlot"></div>
+      </div>
+    </div>
+
+    <h2 class="ask">do you forgive me?</h2>
+
+    <div class="opts" id="opts">
+      <div class="bubble" id="bubble"></div>
+      <button class="opt" id="yesBtn" type="button">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13l5 5L20 5" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span>yes</span>
+      </button>
+      <button class="opt" id="noBtn" type="button">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13l5 5L20 5" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span>no</span>
+      </button>
+      <button class="opt" id="maybeBtn" type="button">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13l5 5L20 5" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span><b>maybe</b> <i class="hint">(pls pick yes)</i></span>
+      </button>
+    </div>
+
+    <!-- doodles -->
+    <svg class="deco flower-a" viewBox="0 0 60 60" aria-hidden="true"><g><circle cx="30" cy="30" r="8" fill="#F6C544"/><g fill="#F6A8C4" stroke="#E07da2" stroke-width="1.5"><ellipse cx="30" cy="12" rx="8" ry="11"/><ellipse cx="30" cy="48" rx="8" ry="11"/><ellipse cx="12" cy="30" rx="11" ry="8"/><ellipse cx="48" cy="30" rx="11" ry="8"/><ellipse cx="17" cy="17" rx="9" ry="7" transform="rotate(45 17 17)"/><ellipse cx="43" cy="17" rx="9" ry="7" transform="rotate(-45 43 17)"/><ellipse cx="17" cy="43" rx="9" ry="7" transform="rotate(-45 17 43)"/><ellipse cx="43" cy="43" rx="9" ry="7" transform="rotate(45 43 43)"/></g><circle cx="30" cy="30" r="8" fill="#F6C544"/></g></svg>
+    <svg class="deco flower-b" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="7" fill="#F6C544"/><g fill="#A7C7F0" stroke="#6f9ad6" stroke-width="1.5"><ellipse cx="30" cy="13" rx="7" ry="10"/><ellipse cx="30" cy="47" rx="7" ry="10"/><ellipse cx="13" cy="30" rx="10" ry="7"/><ellipse cx="47" cy="30" rx="10" ry="7"/></g><circle cx="30" cy="30" r="7" fill="#F6C544"/></svg>
+    <svg class="deco bandaid" viewBox="0 0 70 34" aria-hidden="true"><rect x="2" y="8" width="66" height="18" rx="9" fill="#F7C9A0" stroke="#2A3A8F" stroke-width="3"/><rect x="24" y="5" width="22" height="24" rx="7" fill="#FBE0C4" stroke="#2A3A8F" stroke-width="3"/><g fill="#C98A5a"><circle cx="30" cy="12" r="1.3"/><circle cx="36" cy="12" r="1.3"/><circle cx="40" cy="17" r="1.3"/><circle cx="30" cy="17" r="1.3"/><circle cx="35" cy="21" r="1.3"/><circle cx="40" cy="22" r="1.3"/><circle cx="31" cy="23" r="1.3"/></g></svg>
+    <svg class="deco spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+  </section>
+
+  <!-- ===== CELEBRATION STATE ===== -->
+  <section id="cheerView" class="cheer" hidden>
+    <div class="frogwrap" style="margin:0 auto 6px"><div id="frogHappy"></div></div>
+    <h2>yayyy!!</h2>
+    <p>yay, thank you! 😄</p>
+    <p>i'm really sorry i didn't reply. my phone and laptop were both on do not disturb, so i never got your message — i wasn't ignoring you at all, i just didn't see it.</p>
+    <p>i hate that it reached you at a time you were already feeling low. i'll be more careful about this. 🥺</p>
+    <div class="sign">— i'm really sorry</div>
+    <button class="againbtn" id="again" type="button">↺ replay</button>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+  /* ---------- Frog SVGs ---------- */
+  function frogSad(){
+    return '<svg viewBox="0 0 220 220" class="frog" id="theFrog" aria-label="sad frog">'
+    + '<ellipse cx="110" cy="200" rx="62" ry="12" fill="#2A3A8F" opacity=".12"/>'
+    + '<ellipse cx="110" cy="150" rx="60" ry="52" fill="#A6DCA0" stroke="#2A3A8F" stroke-width="6"/>'
+    + '<ellipse cx="110" cy="162" rx="34" ry="32" fill="#D7EFC9"/>'
+    + '<circle cx="72" cy="78" r="34" fill="#A6DCA0" stroke="#2A3A8F" stroke-width="6"/>'
+    + '<circle cx="148" cy="78" r="34" fill="#A6DCA0" stroke="#2A3A8F" stroke-width="6"/>'
+    + '<circle cx="72" cy="78" r="22" fill="#fff" stroke="#2A3A8F" stroke-width="5"/>'
+    + '<circle cx="148" cy="78" r="22" fill="#fff" stroke="#2A3A8F" stroke-width="5"/>'
+    + '<circle cx="76" cy="84" r="9" fill="#2A3A8F"/><circle cx="144" cy="84" r="9" fill="#2A3A8F"/>'
+    + '<circle cx="79" cy="81" r="3" fill="#fff"/><circle cx="147" cy="81" r="3" fill="#fff"/>'
+    + '<path d="M54 60q18 -12 34 0" stroke="#2A3A8F" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<path d="M132 60q18 -12 34 0" stroke="#2A3A8F" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<ellipse cx="60" cy="118" rx="11" ry="7" fill="#F6A8C4" opacity=".8"/>'
+    + '<ellipse cx="160" cy="118" rx="11" ry="7" fill="#F6A8C4" opacity=".8"/>'
+    + '<path d="M96 126q14 10 28 0" stroke="#2A3A8F" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+    + '<g class="tear"><path d="M58 96q-6 14 0 20a8 8 0 0 0 14-6c0-6-8-10-14-14z" fill="#8FD0F0" stroke="#5aa8d8" stroke-width="2"/></g>'
+    + '<g class="tear"><path d="M162 96q6 14 0 20a8 8 0 0 1 -14-6c0-6 8-10 14-14z" fill="#8FD0F0" stroke="#5aa8d8" stroke-width="2"/></g>'
+    + '</svg>';
+  }
+  function frogHappy(){
+    return '<svg viewBox="0 0 220 220" class="frog" aria-label="happy frog">'
+    + '<ellipse cx="110" cy="200" rx="62" ry="12" fill="#2A3A8F" opacity=".12"/>'
+    + '<ellipse cx="110" cy="150" rx="60" ry="52" fill="#A6DCA0" stroke="#2A3A8F" stroke-width="6"/>'
+    + '<ellipse cx="110" cy="162" rx="34" ry="32" fill="#D7EFC9"/>'
+    + '<circle cx="72" cy="76" r="34" fill="#A6DCA0" stroke="#2A3A8F" stroke-width="6"/>'
+    + '<circle cx="148" cy="76" r="34" fill="#A6DCA0" stroke="#2A3A8F" stroke-width="6"/>'
+    + '<circle cx="72" cy="76" r="22" fill="#fff" stroke="#2A3A8F" stroke-width="5"/>'
+    + '<circle cx="148" cy="76" r="22" fill="#fff" stroke="#2A3A8F" stroke-width="5"/>'
+    + '<circle cx="74" cy="78" r="10" fill="#2A3A8F"/><circle cx="146" cy="78" r="10" fill="#2A3A8F"/>'
+    + '<circle cx="78" cy="74" r="3.5" fill="#fff"/><circle cx="150" cy="74" r="3.5" fill="#fff"/>'
+    + '<path d="M58 108q11 7 22 0" stroke="#F6A8C4" stroke-width="7" fill="none" stroke-linecap="round" opacity=".75"/>'
+    + '<path d="M140 108q11 7 22 0" stroke="#F6A8C4" stroke-width="7" fill="none" stroke-linecap="round" opacity=".75"/>'
+    + '<path d="M88 124q22 26 44 0" stroke="#2A3A8F" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    + '<path d="M104 134q6 5 12 0" stroke="#E85D6B" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<path d="M150 40l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#F6C544"/>'
+    + '<path d="M44 52l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#F6A8C4"/>'
+    + '</svg>';
+  }
+
+  var frogSlot = document.getElementById("frogSlot");
+  frogSlot.innerHTML = frogSad();
+  document.getElementById("frogHappy").innerHTML = frogHappy();
+  var theFrog = document.getElementById("theFrog");
+
+  /* ---------- No / Maybe teasing ---------- */
+  var noMsgs = [
+    "nooo wait, please? 🙂",
+    "c'mon, please?",
+    "i'll make it up to you, promise",
+    "look, the frog is sad now 😔",
+    "okay the 'no' button is getting slippery 😅",
+    "it's basically unclickable now, just saying 👀",
+    "yes is right there though 👉"
+  ];
+  var maybeMsgs = [
+    "'maybe' is basically a yes 👀",
+    "i'll take maybe! but yes is right there",
+    "so close, just pick yes 🙂"
+  ];
+  var noCount = 0, maybeCount = 0, yscale = 1;
+  var bubble = document.getElementById("bubble");
+  var yesBtn = document.getElementById("yesBtn");
+  var noBtn  = document.getElementById("noBtn");
+  var maybeBtn = document.getElementById("maybeBtn");
+  var bubbleTimer;
+
+  function say(txt){
+    bubble.textContent = txt;
+    bubble.classList.add("show");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function(){ bubble.classList.remove("show"); }, 2600);
+  }
+  function cry(){
+    if(reduce || !theFrog) return;
+    theFrog.classList.remove("shake");
+    void theFrog.offsetWidth;
+    theFrog.classList.add("shake");
+  }
+  function growYes(){
+    yscale = Math.min(yscale + 0.14, 1.9);
+    yesBtn.style.setProperty("--yscale", yscale);
+    yesBtn.classList.add("grow");
+  }
+
+  noBtn.addEventListener("click", function(){
+    say(noMsgs[Math.min(noCount, noMsgs.length-1)]);
+    cry(); growYes();
+    noCount++;
+    // make 'no' smaller & dodgier each time
+    var s = Math.max(1 - noCount*0.12, 0.45);
+    noBtn.style.transform = "scale("+s+")";
+    noBtn.style.opacity = Math.max(1 - noCount*0.1, 0.5);
+    if(noCount >= 4) dodge();
+  });
+  // runaway on hover once she's clicked no a few times
+  function dodge(){
+    var dx = (Math.random()*160-80), dy = (Math.random()*40-20);
+    noBtn.style.transform = "translate("+dx+"px,"+dy+"px) scale(.45)";
+  }
+  noBtn.addEventListener("mouseenter", function(){ if(noCount>=2) dodge(); });
+
+  maybeBtn.addEventListener("click", function(){
+    say(maybeMsgs[Math.min(maybeCount, maybeMsgs.length-1)]);
+    maybeCount++; growYes();
+    maybeBtn.classList.add("checked");
+    setTimeout(function(){ maybeBtn.classList.remove("checked"); }, 900);
+  });
+
+  /* ---------- YES ---------- */
+  var sheet = document.getElementById("sheet");
+  yesBtn.addEventListener("click", function(){
+    yesBtn.classList.add("checked");
+    setTimeout(win, 320);
+  });
+  document.getElementById("again").addEventListener("click", function(){
+    location.reload();
+  });
+
+  function win(){
+    document.getElementById("askView").hidden = true;
+    document.getElementById("cheerView").hidden = false;
+    burst();
+    setTimeout(burst, 500);
+    setTimeout(burst, 1100);
+  }
+
+  /* ---------- Confetti ---------- */
+  var cv = document.getElementById("fx"), ctx = cv.getContext("2d"), parts = [], raf;
+  function size(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+  size(); addEventListener("resize", size);
+  var colors = ["#F6A8C4","#A7C7F0","#FBE7A1","#B8E6D0","#E85D6B","#A6DCA0"];
+  var shapes = ["heart","dot","flower"];
+  function burst(){
+    if(reduce){ return; }
+    for(var i=0;i<90;i++){
+      parts.push({
+        x: Math.random()*innerWidth,
+        y: -20 - Math.random()*120,
+        vx: (Math.random()-0.5)*2.2,
+        vy: 2 + Math.random()*3.2,
+        r: 6 + Math.random()*8,
+        rot: Math.random()*6.28,
+        vr: (Math.random()-0.5)*0.25,
+        c: colors[(Math.random()*colors.length)|0],
+        s: shapes[(Math.random()*shapes.length)|0]
+      });
+    }
+    if(!raf) loop();
+  }
+  function drawHeart(p){
+    ctx.beginPath();
+    var r=p.r*0.55;
+    ctx.moveTo(0,r*0.3);
+    ctx.bezierCurveTo(0,-r*0.3, -r*1.4,-r*0.3, -r*1.4,r*0.4);
+    ctx.bezierCurveTo(-r*1.4,r*1.1, 0,r*1.5, 0,r*1.9);
+    ctx.bezierCurveTo(0,r*1.5, r*1.4,r*1.1, r*1.4,r*0.4);
+    ctx.bezierCurveTo(r*1.4,-r*0.3, 0,-r*0.3, 0,r*0.3);
+    ctx.fill();
+  }
+  function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(var i=parts.length-1;i>=0;i--){
+      var p=parts[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.rot+=p.vr;
+      if(p.y>innerHeight+30){ parts.splice(i,1); continue; }
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c;
+      if(p.s==="heart") drawHeart(p);
+      else if(p.s==="flower"){ for(var k=0;k<5;k++){ ctx.rotate(1.256); ctx.beginPath(); ctx.ellipse(0,-p.r*0.6,p.r*0.35,p.r*0.6,0,0,6.28); ctx.fill(); } ctx.fillStyle="#F6C544"; ctx.beginPath(); ctx.arc(0,0,p.r*0.35,0,6.28); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(0,0,p.r*0.6,0,6.28); ctx.fill(); }
+      ctx.restore();
+    }
+    if(parts.length) raf=requestAnimationFrame(loop); else { raf=null; ctx.clearRect(0,0,cv.width,cv.height); }
+  }
+})();
+</script>
